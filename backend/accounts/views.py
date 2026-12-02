@@ -767,6 +767,49 @@ class SecureDocumentView(APIView):
     def get(self, request, *args, **kwargs):
         doc_type = request.query_params.get('type', '').strip()
         doc_id = request.query_params.get('id', '').strip()
+        path_param = (request.query_params.get('path') or request.query_params.get('file_path') or '').strip()
+
+        # Fallback: If type or id is missing, resolve by path parameter
+        if (not doc_type or not doc_id) and path_param:
+            import os
+            clean = path_param.replace('\\', '/')
+            patterns = [clean]
+            if clean.startswith('media/'):
+                patterns.append(clean[6:])
+            elif clean.startswith('/media/'):
+                patterns.append(clean[7:])
+            else:
+                patterns.append(f"media/{clean}")
+                patterns.append(f"/{clean}")
+
+            from medical_records.models import LabReport
+            lr = LabReport.objects.filter(file_path__in=patterns).first()
+            if not lr:
+                fname = os.path.basename(clean)
+                if fname:
+                    lr = LabReport.objects.filter(file_path__icontains=fname).first()
+
+            if lr:
+                doc_type = 'lab_report'
+                doc_id = str(lr.report_id)
+            else:
+                from accounts.models import PatientRegistrationApplication, Patient, Caregiver
+                fname = os.path.basename(clean)
+                if fname:
+                    app = PatientRegistrationApplication.objects.filter(discharge_summary_path__icontains=fname).first()
+                    if app:
+                        doc_type = 'patient_discharge_summary'
+                        doc_id = str(app.id)
+                    else:
+                        patient = Patient.objects.filter(discharge_summary_path__icontains=fname).first()
+                        if patient:
+                            doc_type = 'patient_discharge_summary'
+                            doc_id = str(patient.patient_id)
+                        else:
+                            cg = Caregiver.objects.filter(identity_proof_path__icontains=fname).first()
+                            if cg:
+                                doc_type = 'caregiver_identity_proof'
+                                doc_id = str(cg.caregiver_id)
 
         if not doc_type or not doc_id:
             return Response(

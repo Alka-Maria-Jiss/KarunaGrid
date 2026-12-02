@@ -53,3 +53,28 @@ tests/e2e/test-results.json
 *.docx
 ~$*.docx
 
+# Database dumps
+*.sql
+*.dump
+*.bak
+
+# Documents, diagrams, QR codes and screenshots
+*.pdf
+*.drawio
+hosted_screenshots/
+tests/screenshots/
+/karunagrid_hosted_qr.png
+/karunagrid_usecase_diagram.jpg
+
+# Local scratch, seeding and doc-generation scripts
+scratch_*.py
+populate_render_*.py
+tests/capture_*.py
+tests/build_*.py
+tests/generate_*.py
+tests/verify_*.py
+tests/inspect_*.py
+tests/dump_*.py
+tests/check_logins.py
+tests/edca_dump.txt
+

@@ -188,6 +188,23 @@ class LabReportWorkflowTests(TestCase):
         res_doc = self.client.get(f'/api/auth/documents/view/?type=lab_report&id={report.report_id}', **self.doctor_headers)
         self.assertEqual(res_doc.status_code, 200)
 
+        # Nurse can view
+        nurse_user = User.objects.create(
+            email=f"nurse_{timezone.now().timestamp()}@example.com",
+            role=Role.NURSE,
+            is_active=True,
+            password=make_password("password123")
+        )
+        nurse_token = str(RefreshToken.for_user(nurse_user).access_token)
+        nurse_headers = {"HTTP_AUTHORIZATION": f"Bearer {nurse_token}"}
+
+        res_nurse = self.client.get(f'/api/auth/documents/view/?type=lab_report&id={report.report_id}', **nurse_headers)
+        self.assertEqual(res_nurse.status_code, 200)
+
+        # Access via path parameter fallback
+        res_path = self.client.get(f'/api/documents/view/?path={report.file_path}', **nurse_headers)
+        self.assertEqual(res_path.status_code, 200)
+
         # Patient 2 (unauthorized) cannot view
         res_p2 = self.client.get(f'/api/auth/documents/view/?type=lab_report&id={report.report_id}', **self.patient2_headers)
         self.assertEqual(res_p2.status_code, 403)

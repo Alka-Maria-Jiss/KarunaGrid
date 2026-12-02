@@ -10,8 +10,10 @@ import {
   RefreshCw,
   X,
   FileText,
-  User
+  User,
+  ExternalLink
 } from 'lucide-react';
+import { getSecureDocumentUrl, openSecureDocument } from '../../utils/documentUtils';
 
 export default function NurseLaboratoryReports() {
   const [reports, setReports] = useState([]);
@@ -81,11 +83,8 @@ export default function NurseLaboratoryReports() {
     }
   };
 
-  const handleOpenDocument = (filePath) => {
-    if (!filePath) return;
-    const token = localStorage.getItem('access_token');
-    const url = `${API_ROOT}/documents/view/?path=${encodeURIComponent(filePath)}`;
-    window.open(url, '_blank');
+  const handleOpenDocument = (reportId, filePath) => {
+    openSecureDocument('lab_report', reportId, filePath);
   };
 
   return (
@@ -187,14 +186,21 @@ export default function NurseLaboratoryReports() {
               </div>
 
               <div className="mt-4 pt-3 border-t border-[#f0ece1] flex items-center justify-between">
-                {lr.file_path ? (
-                  <button
-                    onClick={() => handleOpenDocument(lr.file_path)}
-                    className="text-xs font-bold text-[#645e45] hover:underline flex items-center space-x-1"
+                {lr.file_path || lr.report_id ? (
+                  <a
+                    href={getSecureDocumentUrl('lab_report', lr.report_id, lr.file_path)}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleOpenDocument(lr.report_id, lr.file_path);
+                    }}
+                    className="text-xs font-bold text-[#645e45] hover:underline flex items-center space-x-1 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>View Document</span>
-                  </button>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </a>
                 ) : (
                   <span className="text-xs text-[#7b776c]">No document attached</span>
                 )}
